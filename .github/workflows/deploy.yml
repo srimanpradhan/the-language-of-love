@@ -1,0 +1,74 @@
+
+name: Build and Deploy Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build Her Garden
+        run: |
+          cd her-garden
+          npm install
+          npm run build:single
+
+      - name: Build Love Words Flower
+        run: |
+          cd love-words-flower
+          npm install
+          npm run build:single
+
+      - name: Build Particle Rose Bouquet
+        run: |
+          cd particle-rose-bouquet
+          npm install
+          npm run build:single
+
+      - name: Prepare Website
+        run: |
+          mkdir -p site
+          cp index.html site/
+          cp -R code-sakura love-heart-td krishna-beats her-garden love-words-flower particle-rose-bouquet site/
+          cp -R her-garden/dist-single/. site/her-garden/
+          cp -R love-words-flower/dist-single/. site/love-words-flower/
+          cp -R particle-rose-bouquet/dist-single/. site/particle-rose-bouquet/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
